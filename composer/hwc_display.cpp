@@ -1598,6 +1598,7 @@ bool HWCDisplay::SkipMixedGamutLayers() {
 
   // A single client-target plane must not cover hardware layers inside its GPU range.
   mixed_gamut_gpu_range_ = {first_gpu, last_gpu};
+  bool marked_skip = false;
   for (int32_t i = first_gpu; i <= last_gpu; ++i) {
     const auto& entry = layers[i];
     if (entry.second) {
@@ -1605,8 +1606,13 @@ bool HWCDisplay::SkipMixedGamutLayers() {
     }
     entry.first->flags.skip = true;
     entry.first->flags.updating = true;
+    marked_skip = true;
   }
-  layer_stack_.flags.skip_present = true;
+
+  // libsdmextension aborts when skip_present is set but no layer carries the skip flag.
+  if (marked_skip) {
+    layer_stack_.flags.skip_present = true;
+  }
 
   return previous_gpu_range != mixed_gamut_gpu_range_;
 }
